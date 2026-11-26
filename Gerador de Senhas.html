@@ -1,0 +1,261 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Gerador de Senhas</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500&family=Roboto+Mono:wght@400;500&display=swap">
+<style>
+  /* Layout: painel escuro único, cabeçalho com a senha e cartão de controles em três colunas */
+  :root {
+    --bg: #020e1f;
+    --panel: #021a38;
+    --line: #2a4fd6;
+    --accent: #1c6dff;
+    --fg: #f2f6ff;
+    --muted: #8da2c6;
+    --weak: #ff4d4d;
+    --mid: #f7ee00;
+    --strong: #2ee06b;
+    --track: #03193a;
+    --font-body: "Roboto", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-mono: "Roboto Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-body);
+    font-size: 16px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 32px;
+  }
+  .wrap { max-width: 960px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; }
+
+  header.senha {
+    background: var(--panel);
+    border-bottom: 4px solid var(--accent);
+    padding: 22px 20px 20px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  }
+  .senha-linha { display: flex; align-items: baseline; gap: 10px; min-width: 0; flex: 1 1 260px; }
+  .senha-rotulo { font-size: 1rem; color: var(--fg); flex: none; }
+  #senha {
+    font-family: var(--font-mono);
+    font-size: clamp(1.4rem, 4.2vw, 2rem);
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    overflow-wrap: anywhere;
+    min-width: 0;
+  }
+  .acoes { display: flex; gap: 8px; }
+  button {
+    font: inherit; color: var(--fg); background: transparent;
+    border: 1px solid var(--line); cursor: pointer;
+  }
+  button:hover { background: rgba(28, 109, 255, 0.18); }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+  .acao { padding: 9px 14px; font-size: 0.9rem; }
+
+  section.cartao {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    padding: clamp(20px, 4vw, 34px) 20px 28px;
+  }
+  h1 {
+    font-family: var(--font-mono);
+    font-weight: 400;
+    font-size: 1.45rem;
+    margin: 0 0 40px;
+  }
+  .colunas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
+  h2 { font-size: 1.1rem; font-weight: 500; margin: 0 0 26px; }
+
+  .contador { display: flex; justify-content: center; }
+  .contador-caixa { display: flex; border: 1px solid var(--line); }
+  .contador button { width: 54px; height: 62px; border: 0; font-size: 1.3rem; }
+  .contador button:first-child { border-right: 1px solid var(--line); }
+  .contador button:last-child { border-left: 1px solid var(--line); }
+  .contador output {
+    width: 60px; display: grid; place-items: center;
+    font-size: 1.25rem; font-variant-numeric: tabular-nums;
+  }
+
+  .opcoes { display: flex; flex-direction: column; gap: 6px; }
+  .opcoes label { display: flex; align-items: center; gap: 8px; cursor: pointer; width: fit-content; }
+  .opcoes input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+
+  .barra { height: 24px; background: var(--track); overflow: hidden; }
+  #barra-nivel { height: 100%; width: 0; background: var(--weak); transition: width 0.25s ease, background-color 0.25s ease; }
+  .escala { display: flex; justify-content: space-between; margin-top: 30px; font-size: 0.82rem; }
+  .escala span { flex: 1; }
+  .escala span:nth-child(2) { text-align: center; }
+  .escala span:last-child { text-align: right; }
+  .escala .ativo { color: var(--fg); font-weight: 500; }
+  .escala span { color: var(--muted); }
+  .detalhe { margin-top: 28px; font-size: 0.82rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .detalhe strong { color: var(--fg); font-weight: 500; }
+
+  @media (max-width: 760px) {
+    .colunas { grid-template-columns: minmax(0, 1fr); gap: 36px; }
+    h1 { margin-bottom: 28px; }
+    h2 { margin-bottom: 18px; }
+    .contador { justify-content: flex-start; }
+  }
+  @media (prefers-reduced-motion: reduce) { #barra-nivel { transition: none; } }
+</style>
+
+<div class="wrap">
+  <header class="senha">
+    <div class="senha-linha">
+      <span class="senha-rotulo">Senha</span>
+      <span id="senha" aria-live="polite"></span>
+    </div>
+    <div class="acoes">
+      <button class="acao" id="gerar" type="button">Gerar nova</button>
+      <button class="acao" id="copiar" type="button">Copiar</button>
+    </div>
+  </header>
+
+  <section class="cartao">
+    <h1>Personalize sua senha</h1>
+    <div class="colunas">
+      <div>
+        <h2>Número de caracteres</h2>
+        <div class="contador">
+          <div class="contador-caixa">
+            <button type="button" id="menos" aria-label="Diminuir número de caracteres">-</button>
+            <output id="tamanho" for="menos mais">12</output>
+            <button type="button" id="mais" aria-label="Aumentar número de caracteres">+</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <h2>Características da senha</h2>
+        <div class="opcoes">
+          <label for="maiusculas"><input type="checkbox" id="maiusculas" checked> Letras maiúsculas</label>
+          <label for="minusculas"><input type="checkbox" id="minusculas"> Letras minúsculas</label>
+          <label for="numeros"><input type="checkbox" id="numeros"> Números</label>
+          <label for="simbolos"><input type="checkbox" id="simbolos"> Símbolos</label>
+        </div>
+      </div>
+
+      <div>
+        <h2>Força da senha</h2>
+        <div class="barra" role="progressbar" aria-label="Força da senha" aria-valuemin="0" aria-valuemax="100" id="barra">
+          <div id="barra-nivel"></div>
+        </div>
+        <div class="escala">
+          <span id="n-fraca">Fraca</span>
+          <span id="n-media">Média</span>
+          <span id="n-forte">Forte</span>
+        </div>
+        <div class="detalhe" id="detalhe"></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+  var MIN = 4, MAX = 64;
+  var conjuntos = {
+    maiusculas: "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+    minusculas: "abcdefghijklmnopqrstuvwxyz",
+    numeros: "0123456789",
+    simbolos: "!@#$%^&*()-_=+[]{};:,.<>?/~"
+  };
+  var ids = ["maiusculas", "minusculas", "numeros", "simbolos"];
+  var tamanho = 12;
+
+  var elSenha = document.getElementById("senha");
+  var elTamanho = document.getElementById("tamanho");
+  var elBarra = document.getElementById("barra");
+  var elNivel = document.getElementById("barra-nivel");
+  var elDetalhe = document.getElementById("detalhe");
+
+  function sorteio(max) {
+    // número inteiro uniforme em [0, max) sem viés de módulo
+    var buf = new Uint32Array(1);
+    var limite = Math.floor(4294967296 / max) * max;
+    do { crypto.getRandomValues(buf); } while (buf[0] >= limite);
+    return buf[0] % max;
+  }
+
+  function selecionados() {
+    return ids.filter(function (id) { return document.getElementById(id).checked; });
+  }
+
+  function gerar() {
+    var sel = selecionados();
+    var alfabeto = sel.map(function (id) { return conjuntos[id]; }).join("");
+    var chars = [];
+    // garante ao menos um caractere de cada tipo marcado
+    sel.forEach(function (id) {
+      if (chars.length < tamanho) chars.push(conjuntos[id][sorteio(conjuntos[id].length)]);
+    });
+    while (chars.length < tamanho) chars.push(alfabeto[sorteio(alfabeto.length)]);
+    for (var i = chars.length - 1; i > 0; i--) {
+      var j = sorteio(i + 1), t = chars[i]; chars[i] = chars[j]; chars[j] = t;
+    }
+    elSenha.textContent = chars.join("");
+    atualizarForca();
+  }
+
+  function atualizarForca() {
+    var sel = selecionados();
+    var pool = sel.reduce(function (s, id) { return s + conjuntos[id].length; }, 0);
+    var bits = tamanho * Math.log2(pool);
+    var nivel, cor, ativo;
+    if (bits < 40) { nivel = "Fraca"; cor = "var(--weak)"; ativo = "n-fraca"; }
+    else if (bits < 70) { nivel = "Média"; cor = "var(--mid)"; ativo = "n-media"; }
+    else { nivel = "Forte"; cor = "var(--strong)"; ativo = "n-forte"; }
+    var pct = Math.max(6, Math.min(100, bits));
+    elNivel.style.width = pct + "%";
+    elNivel.style.background = cor;
+    elBarra.setAttribute("aria-valuenow", Math.round(pct));
+    ["n-fraca", "n-media", "n-forte"].forEach(function (id) {
+      document.getElementById(id).className = id === ativo ? "ativo" : "";
+    });
+    elDetalhe.innerHTML = "Nível: <strong>" + nivel + "</strong> · " + Math.round(bits) + " bits de entropia";
+  }
+
+  function ajustar(delta) {
+    tamanho = Math.max(MIN, Math.min(MAX, tamanho + delta));
+    elTamanho.textContent = tamanho;
+    gerar();
+  }
+
+  document.getElementById("menos").addEventListener("click", function () { ajustar(-1); });
+  document.getElementById("mais").addEventListener("click", function () { ajustar(1); });
+  document.getElementById("gerar").addEventListener("click", gerar);
+
+  ids.forEach(function (id) {
+    document.getElementById(id).addEventListener("change", function (e) {
+      // ao menos uma opção precisa ficar marcada
+      if (selecionados().length === 0) e.target.checked = true;
+      gerar();
+    });
+  });
+
+  var btnCopiar = document.getElementById("copiar");
+  btnCopiar.addEventListener("click", function () {
+    function ok() {
+      btnCopiar.textContent = "Copiado";
+      setTimeout(function () { btnCopiar.textContent = "Copiar"; }, 1500);
+    }
+    function selecionar() {
+      var r = document.createRange();
+      r.selectNodeContents(elSenha);
+      var s = window.getSelection();
+      s.removeAllRanges(); s.addRange(r);
+    }
+    try {
+      navigator.clipboard.writeText(elSenha.textContent).then(ok, selecionar);
+    } catch (e) { selecionar(); }
+  });
+
+  gerar();
+</script>
+
+</body></html>
